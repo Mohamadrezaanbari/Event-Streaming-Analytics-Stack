@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "prestashop.cart_events.v1",
+  "title": "PrestaShop Cart Event",
+  "type": "object",
+  "required": [
+    "event_type",
+    "event_version",
+    "cart_id",
+    "user_id",
+    "product_id",
+    "quantity",
+    "price",
+    "currency",
+    "action",
+    "event_ts"
+  ],
+  "properties": {
+    "event_type": {"const": "cart_event"},
+    "event_version": {"const": "v1"},
+    "cart_id": {"type": "string"},
+    "user_id": {"type": "string"},
+    "product_id": {"type": "string"},
+    "quantity": {"type": "integer", "minimum": 1},
+    "price": {"type": "number", "minimum": 0},
+    "currency": {"type": "string", "minLength": 3, "maxLength": 3},
+    "action": {"type": "string", "enum": ["add", "remove", "checkout_start"]},
+    "event_ts": {"type": "string"}
+  },
+  "additionalProperties": false
+}
+
+

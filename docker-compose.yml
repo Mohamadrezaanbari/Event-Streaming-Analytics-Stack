@@ -1,0 +1,112 @@
+version: "3.9"
+
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v23.3.10
+    command: >-
+      redpanda start
+      --smp 1
+      --overprovisioned
+      --reserve-memory 0M
+      --node-id 0
+      --kafka-addr PLAINTEXT://0.0.0.0:9092,OUTSIDE://0.0.0.0:19092
+      --advertise-kafka-addr PLAINTEXT://redpanda:9092,OUTSIDE://localhost:19092
+      --pandaproxy-addr 0.0.0.0:8082
+      --advertise-pandaproxy-addr redpanda:8082
+      --schema-registry-addr 0.0.0.0:8081
+      --advertise-schema-registry-addr redpanda:8081
+      --rpc-addr 0.0.0.0:33145
+      --advertise-rpc-addr redpanda:33145
+      --set redpanda.auto_create_topics_enabled=true
+      --set redpanda.enable_idempotence=true
+      --set redpanda.enable_transactions=true
+      --set redpanda.enable_schema_registry=true
+      --set redpanda.enable_schema_id_validation=true
+    ports:
+      - "19092:19092"   # Kafka external
+      - "8081:8081"     # Schema Registry
+      - "8082:8082"     # PandaProxy (optional)
+      - "9644:9644"     # Admin API
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:latest
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      KAFKA_SCHEMAREGISTRY_ENABLED: "true"
+      KAFKA_SCHEMAREGISTRY_URL: http://redpanda:8081
+    ports:
+      - "8080:8080"
+    depends_on:
+      - redpanda
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: prestashop
+      MYSQL_USER: prestashop
+      MYSQL_PASSWORD: prestashop
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./services/mysql/init:/docker-entrypoint-initdb.d
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:23.8
+    environment:
+      CLICKHOUSE_DB: analytics
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ""
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./services/clickhouse/init:/docker-entrypoint-initdb.d
+    depends_on:
+      - redpanda
+
+  metabase:
+    build:
+      context: ./services/metabase
+      dockerfile: Dockerfile
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+      MB_PLUGINS_DIR: /plugins
+    ports:
+      - "3000:3000"
+    volumes:
+      - metabase-data:/metabase-data
+    depends_on:
+      - clickhouse
+
+  producer:
+    build:
+      context: ./services/python-producer
+      dockerfile: Dockerfile
+    environment:
+      RP_BROKERS: redpanda:9092
+      SCHEMA_REGISTRY_URL: http://redpanda:8081
+      PRESTASHOP_MYSQL_HOST: mysql
+      PRESTASHOP_MYSQL_PORT: 3306
+      PRESTASHOP_MYSQL_DB: prestashop
+      PRESTASHOP_MYSQL_USER: prestashop
+      PRESTASHOP_MYSQL_PASSWORD: prestashop
+      PRODUCER_LOG_LEVEL: INFO
+      POLL_INTERVAL_SECS: 20
+    depends_on:
+      - redpanda
+      - mysql
+    volumes:
+      - ./services/python-producer/src/event_schemas:/app/src/event_schemas:ro
+
+volumes:
+  redpanda-data: {}
+  clickhouse-data: {}
+  metabase-data: {}
+  mysql-data: {}
+
+

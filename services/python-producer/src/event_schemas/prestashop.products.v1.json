@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "prestashop.products.v1",
+  "title": "PrestaShop Product Updated Event",
+  "type": "object",
+  "required": [
+    "event_type",
+    "event_version",
+    "product_id",
+    "price",
+    "currency",
+    "updated_at"
+  ],
+  "properties": {
+    "event_type": {"const": "product_updated"},
+    "event_version": {"const": "v1"},
+    "product_id": {"type": "string"},
+    "name": {"type": "string"},
+    "price": {"type": "number"},
+    "currency": {"type": "string", "minLength": 3, "maxLength": 3},
+    "updated_at": {"type": "string"}
+  },
+  "additionalProperties": false
+}
+
+

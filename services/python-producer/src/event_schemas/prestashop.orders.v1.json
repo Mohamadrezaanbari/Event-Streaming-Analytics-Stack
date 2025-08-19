@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "prestashop.orders.v1",
+  "title": "PrestaShop Order Created Event",
+  "type": "object",
+  "required": [
+    "event_type",
+    "event_version",
+    "order_id",
+    "status",
+    "total_amount",
+    "currency",
+    "created_at"
+  ],
+  "properties": {
+    "event_type": {"const": "order_created"},
+    "event_version": {"const": "v1"},
+    "order_id": {"type": "string"},
+    "user_id": {"type": "string"},
+    "status": {"type": "string"},
+    "total_amount": {"type": "number"},
+    "currency": {"type": "string", "minLength": 3, "maxLength": 3},
+    "created_at": {"type": "string"},
+    "updated_at": {"type": "string"}
+  },
+  "additionalProperties": false
+}
+
+
